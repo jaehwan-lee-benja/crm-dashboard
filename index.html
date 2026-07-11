@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사르르목장 CRM 데이터 대시보드</title>
+<meta name="robots" content="noindex">
+<style>
+  :root{
+    --bg:#f4f6f1; --surface:#fff; --surface-2:#fbfcf9; --ink:#1a201b; --ink-2:#4c5850; --ink-3:#7a867c;
+    --line:#dde2d7; --line-2:#e9ede4; --brand:#2f6b49; --brand-soft:#e2efe6; --gold:#b98a2e; --clay:#b8433c;
+    --lake:#2d6a8e; --plum:#7a4d78; --shadow:0 1px 2px rgba(26,32,27,.05),0 4px 16px rgba(26,32,27,.05);
+    --sans:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Segoe UI",sans-serif;
+    --mono:"SF Mono",ui-monospace,Menlo,monospace;
+  }
+  @media (prefers-color-scheme:dark){:root{
+    --bg:#12160f;--surface:#1a1f18;--surface-2:#161b14;--ink:#e7ece1;--ink-2:#a6b0a2;--ink-3:#757f72;
+    --line:#2b332a;--line-2:#232a22;--brand:#6bb98a;--brand-soft:#1e3126;--gold:#d9ad5b;--clay:#e0736b;
+    --lake:#6aa7cb;--plum:#b389b0;--shadow:0 1px 2px rgba(0,0,0,.3),0 4px 18px rgba(0,0,0,.3);
+  }}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.5;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+  .hide{display:none!important}
+  /* login */
+  .loginwrap{min-height:100vh;display:grid;place-items:center;padding:24px}
+  .loginbox{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:38px 34px;box-shadow:var(--shadow);text-align:center;max-width:360px;width:100%}
+  .loginbox .mark{width:56px;height:56px;border-radius:15px;margin:0 auto 16px;background:linear-gradient(145deg,var(--brand),var(--lake));display:grid;place-items:center;font-size:30px}
+  .loginbox h1{font-size:22px;margin:0 0 6px;font-weight:800}
+  .loginbox p{font-size:13px;color:var(--ink-2);margin:0 0 22px;line-height:1.6}
+  #gbtn{width:100%;padding:12px;border-radius:11px;border:1px solid var(--line);background:var(--brand);color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}
+  #gbtn:hover{filter:brightness(1.06)}#gbtn:disabled{opacity:.6;cursor:default}
+  #lmsg{font-size:12px;color:var(--clay);margin-top:12px;min-height:16px}
+  .wrap{max-width:1120px;margin:0 auto;padding:30px 20px 70px}
+  header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:6px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .mark{width:42px;height:42px;border-radius:12px;flex:none;background:linear-gradient(145deg,var(--brand),var(--lake));display:grid;place-items:center;font-size:22px;box-shadow:var(--shadow)}
+  .eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--brand);font-weight:700}
+  h1.tt{font-size:clamp(20px,3vw,26px);margin:2px 0 0;letter-spacing:-.02em;font-weight:800}
+  .meta{text-align:right;font-size:12px;color:var(--ink-3);line-height:1.7}
+  .meta b{color:var(--ink-2);font-weight:600}
+  .fresh{font-size:11px;padding:2px 8px;border-radius:20px;font-weight:700;background:var(--brand-soft);color:var(--brand)}
+  .fresh.stale{background:color-mix(in srgb,var(--gold) 18%,transparent);color:var(--gold)}
+  .who{font-size:11px;color:var(--ink-3)}.who a{color:var(--lake);cursor:pointer;text-decoration:none}
+  hr.rule{height:1px;background:var(--line);margin:20px 0 24px;border:0}
+  h2{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2);margin:38px 0 14px;font-weight:700;display:flex;align-items:center;gap:9px}
+  h2 .dot{width:7px;height:7px;border-radius:50%;background:var(--brand)}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(172px,1fr));gap:13px}
+  .tile{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:15px 16px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .tile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--brand)}
+  .tile.crit::before{background:var(--clay)}.tile.gold::before{background:var(--gold)}.tile.lake::before{background:var(--lake)}
+  .tile .label{font-size:11.5px;color:var(--ink-2);font-weight:600}
+  .tile .num{font-size:29px;font-weight:800;letter-spacing:-.03em;margin-top:6px;line-height:1}
+  .tile .num small{font-size:15px;font-weight:700;color:var(--ink-2)}
+  .tile .sub{font-size:11.5px;color:var(--ink-3);margin-top:6px}
+  .pill{display:inline-flex;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:20px;background:color-mix(in srgb,var(--clay) 15%,transparent);color:var(--clay)}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:var(--shadow)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media (max-width:780px){.grid2{grid-template-columns:1fr}}
+  .card h3{margin:0 0 3px;font-size:15px;font-weight:700}.card .cap{font-size:11.5px;color:var(--ink-3);margin:0 0 16px}
+  .seg{display:grid;gap:10px}
+  .seg-row{display:grid;grid-template-columns:78px 1fr 50px;align-items:center;gap:10px;font-size:12px}
+  .seg-row .name{color:var(--ink-2);font-weight:600}
+  .seg-row .track{background:var(--line-2);border-radius:6px;height:21px;overflow:hidden}
+  .seg-row .fill{height:100%;border-radius:6px;display:flex;align-items:center;padding-left:7px;color:#fff;font-size:10px;font-weight:700;white-space:nowrap}
+  .seg-row .cnt{text-align:right;color:var(--ink-3)}
+  .months{display:flex;gap:2px;align-items:flex-end;height:150px;overflow-x:auto;padding-top:6px}
+  .mo{flex:1;min-width:9px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px}
+  .mo .bar{width:100%;border-radius:2px 2px 0 0;background:var(--lake)}
+  .mo.g .bar{background:var(--gold)}
+  .mo .m{font-size:7px;color:var(--ink-3);writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap}
+  .legend{display:flex;gap:14px;font-size:11px;color:var(--ink-3);margin-top:10px;flex-wrap:wrap}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:middle}
+  .life{display:grid;gap:8px}
+  .life-row{display:grid;grid-template-columns:70px 1fr 46px;align-items:center;gap:9px;font-size:12px}
+  .life-row .lt{color:var(--ink-2);font-weight:600}.life-row .track{background:var(--line-2);border-radius:6px;height:18px;overflow:hidden}
+  .life-row .fill{height:100%;border-radius:6px}.life-row .n{text-align:right;color:var(--ink-3)}
+  .flowwrap{overflow-x:auto}.flowmap{min-width:640px;display:grid;gap:9px}
+  .lanerow{display:grid;grid-template-columns:150px 14px 108px 14px 150px 14px 158px;gap:6px;align-items:stretch}
+  .fnode{background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:8px 9px;font-size:11px;font-weight:600;display:flex;flex-direction:column;justify-content:center;box-shadow:var(--shadow);line-height:1.3}
+  .fnode small{font-weight:500;color:var(--ink-3);font-size:9px;margin-top:2px}
+  .fnode code{font-family:var(--mono);font-size:9.5px}
+  .fnode.land{background:var(--surface-2)}
+  .farr{align-self:center;text-align:center;color:var(--ink-3)}
+  .lanerow.u .fnode.src{border-left:3px solid var(--lake)}.lanerow.m .fnode.src{border-left:3px solid var(--plum)}.lanerow.g .fnode.src{border-left:3px solid var(--gold)}
+  .converge{text-align:center;color:var(--ink-2);font-size:11.5px;font-weight:600;margin:3px 0}
+  .hub{background:var(--brand-soft);border:1.5px solid var(--brand);border-radius:12px;padding:13px;text-align:center;box-shadow:var(--shadow)}
+  .hub .ht{font-size:15px;font-weight:800;color:var(--brand)}.hub .hs{font-size:11.5px;color:var(--ink-2);margin-top:3px}
+  .defs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}@media(max-width:640px){.defs{grid-template-columns:1fr}}
+  .def{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .def .big{font-size:23px;font-weight:800}.def .who2{font-size:12px;font-weight:700;margin:3px 0 5px}.def .m2{font-size:11px;color:var(--ink-3)}
+  footer{margin-top:42px;padding-top:16px;border-top:1px solid var(--line);font-size:11px;color:var(--ink-3);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+  footer code{font-family:var(--mono)}
+  .loading{color:var(--ink-3);font-size:13px;padding:40px 0;text-align:center}
+  #denied{text-align:center;padding:50px 20px}
+  #denied h2{display:block;color:var(--clay);justify-content:center}
+</style>
+</head>
+<body>
+<!-- 로그인 게이트 -->
+<div id="login" class="loginwrap">
+  <div class="loginbox">
+    <div class="mark">🐄</div>
+    <h1>사르르목장 CRM</h1>
+    <p>관리자 전용 대시보드입니다.<br>등록된 계정으로만 열람할 수 있습니다.</p>
+    <button id="gbtn">Google로 로그인</button>
+    <div id="lmsg"></div>
+  </div>
+</div>
+
+<!-- 대시보드 -->
+<div id="appwrap" class="wrap hide">
+  <header>
+    <div class="brand"><div class="mark">🐄</div>
+      <div><div class="eyebrow">CRM 데이터 대시보드 · 라이브</div><h1 class="tt">사르르목장 고객 데이터</h1></div>
+    </div>
+    <div class="meta">
+      <div id="fresh"><span class="fresh">불러오는 중…</span></div>
+      <div class="who"><span id="who"></span> · <a id="logout">로그아웃</a></div>
+    </div>
+  </header>
+  <hr class="rule">
+  <div id="app"><div class="loading">스냅샷 불러오는 중…</div></div>
+  <footer>
+    <span>고객 통합 허브 · 집계 지표만 · 본인 로그인 전용</span>
+    <span>병목 = 단골 활성률(재방문)</span>
+  </footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SB_URL='https://rstazttwlghsorpzsugy.supabase.co';
+const SB_ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJzdGF6dHR3bGdoc29ycHpzdWd5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMxMjI4NjAsImV4cCI6MjA5ODY5ODg2MH0.B5zrWLpG5vOFISWQeM8pD3UPBTYPHcmqYkD7rFBN6JM';
+const sb=supabase.createClient(SB_URL,SB_ANON);
+const $=id=>document.getElementById(id);
+const fmt=n=>Number(n).toLocaleString('en-US');
+
+$('gbtn').onclick=()=>{ $('gbtn').disabled=true; $('lmsg').textContent='Google로 이동 중…';
+  sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}})
+    .then(({error})=>{ if(error){ $('gbtn').disabled=false; $('lmsg').textContent='오류: '+error.message; }}); };
+$('logout').onclick=()=>sb.auth.signOut();
+
+function gate(session){
+  if(session){ $('login').classList.add('hide'); $('appwrap').classList.remove('hide'); $('who').textContent=session.user.email; load(); }
+  else { $('appwrap').classList.add('hide'); $('login').classList.remove('hide'); $('gbtn').disabled=false; $('lmsg').textContent=''; }
+}
+(async()=>{ const {data:{session}}=await sb.auth.getSession(); gate(session);
+  sb.auth.onAuthStateChange((_e,s)=>gate(s)); })();
+
+async function load(){
+  const {data,error}=await sb.from('dashboard_stats').select('stats,updated_at').eq('id',1).maybeSingle();
+  if(error){ $('app').innerHTML='<div id="denied"><h2>불러오기 오류</h2><p style="color:var(--ink-2)">'+error.message+'</p></div>'; return; }
+  if(!data){ $('app').innerHTML='<div id="denied"><h2>열람 권한이 없습니다</h2><p style="color:var(--ink-2);font-size:13px">이 계정은 대시보드 접근이 허용되지 않았습니다. 등록된 관리자 계정으로 로그인하세요.</p></div>'; return; }
+  render(data.stats, data.updated_at);
+}
+function freshness(ts){
+  const age=Math.round((Date.now()-new Date(ts).getTime())/1000);
+  const txt=age<3600?Math.max(1,Math.round(age/60))+'분 전':age<86400?Math.round(age/3600)+'시간 전':Math.round(age/86400)+'일 전';
+  $('fresh').innerHTML='<span class="fresh'+(age>86400*3?' stale':'')+'">스냅샷 '+txt+'</span>';
+}
+function render(s,ts){
+  freshness(ts); const L=s.live,A=s.analysis;
+  const lifeOrder=[['loyal','충성','var(--brand)'],['returning','재방문','var(--lake)'],['new','신규','var(--plum)'],['dormant','휴면','var(--gold)'],['churned','이탈','var(--clay)'],['unknown','미상','var(--ink-3)']];
+  const lifeTot=Object.values(L.lifecycle).reduce((a,b)=>a+b,0);
+  const mr=L.monthly_revenue,mmax=Math.max(...mr.map(x=>x.rev||0));
+  const txU=L.transactions.union_pos,txG=L.transactions.growing_pos;
+  $('app').innerHTML=`
+  <div class="kpis">
+    <div class="tile lake"><div class="label">등록 고객 (canonical)</div><div class="num">${fmt(L.customers_canonical)}<small> 명</small></div><div class="sub">유니온 ${fmt(L.sources.union_pos)} + 멤버십 ${fmt(L.sources.membership)}</div></div>
+    <div class="tile gold"><div class="label">단골 풀 (작마클)</div><div class="num">${fmt(A.danger_pool)}<small> 명</small></div><div class="sub">재방문 누적 · 부분집합</div></div>
+    <div class="tile crit"><div class="label">단골 활성률 <span class="pill">병목</span></div><div class="num">${A.active_rate_from}<small>% →</small> ${A.active_rate_to}<small>%</small></div><div class="sub">획득 아닌 재방문이 문제</div></div>
+    <div class="tile crit"><div class="label">이탈위험 단골</div><div class="num">${fmt(A.churn_risk)}<small> 명</small></div><div class="sub">윈백 타깃</div></div>
+    <div class="tile"><div class="label">POS 거래 (union+growing)</div><div class="num">${fmt(txU.n+txG.n)}<small> 행</small></div><div class="sub">${(txG.min||'').slice(0,10)} ~ ${(txU.max||'').slice(0,10)} 연속</div></div>
+  </div>
+  <h2><span class="dot"></span>데이터 흐름도 — 출처 → 처리 → 허브 → 활용</h2>
+  <div class="flowwrap"><div class="flowmap">
+    <div class="lanerow u"><div class="fnode src">유니온포스<small>2024-07~</small></div><div class="farr">→</div><div class="fnode">원천 수집</div><div class="farr">→</div><div class="fnode">적재 · 정규화</div><div class="farr">→</div><div class="fnode land">고객 원천 ${fmt(L.sources.union_pos)}<small>거래 ${fmt(txU.n)}</small></div></div>
+    <div class="lanerow m"><div class="fnode src">멤버십<small>export</small></div><div class="farr">→</div><div class="fnode">원천 수집</div><div class="farr">→</div><div class="fnode">적재</div><div class="farr">→</div><div class="fnode land">고객 원천 ${fmt(L.sources.membership)}</div></div>
+    <div class="lanerow g"><div class="fnode src">그로잉<small>2022-12~2024-07</small></div><div class="farr">→</div><div class="fnode">원천 수집</div><div class="farr">→</div><div class="fnode">적재 · 집계전용</div><div class="farr">→</div><div class="fnode land">거래 ${fmt(txG.n)}<small>비식별 · 고객명단 제외</small></div></div>
+    <div class="converge">▼ 전화 완전일치 병합 (검토 승인)</div>
+    <div class="hub"><div class="ht">고객 통합 허브 ${fmt(L.customers_canonical)}</div><div class="hs">+ 거래 통합 ${fmt(txU.n+txG.n)} (POS 2022-12~2026-06 연속)</div></div>
+  </div></div>
+  <div class="grid2" style="margin-top:26px;align-items:start">
+    <div class="card"><h3>방문주기 6세그먼트</h3><p class="cap">고객수 · 막대=매출비중(%) · 분석 base ${fmt(A.members_csv)}명</p>
+      <div class="seg">${A.segments.map(g=>{const c=g.share>50?'var(--clay)':g.share>7?'var(--lake)':'var(--brand)';return `<div class="seg-row"><span class="name">${g.name}</span><div class="track"><div class="fill" style="width:${Math.max(g.share/66.9*100,6)}%;background:${c}">${g.share}%</div></div><span class="cnt">${fmt(g.cnt)}</span></div>`}).join('')}</div></div>
+    <div class="card"><h3>lifecycle 분포 (라이브)</h3><p class="cap">crm.customers · ${fmt(lifeTot)}명 · VisitCnt+최근성 기준</p>
+      <div class="life">${lifeOrder.map(([k,label,col])=>{const n=L.lifecycle[k]||0;return `<div class="life-row"><span class="lt">${label}</span><div class="track"><div class="fill" style="width:${(n/lifeTot*100).toFixed(1)}%;background:${col}"></div></div><span class="n">${fmt(n)}</span></div>`}).join('')}</div></div>
+  </div>
+  <h2><span class="dot"></span>월별 POS 매출 (라이브 · 2022-12 ~ 2026-06)</h2>
+  <div class="card">
+    <div class="months">${mr.map(x=>{const g=x.ym<'2024-07';return `<div class="mo ${g?'g':''}" title="${x.ym}: ${x.rev}백만"><div class="bar" style="height:${Math.max((x.rev/mmax*100),1)}%"></div><span class="m">${x.ym.slice(2)}</span></div>`}).join('')}</div>
+    <div class="legend"><span><i style="background:var(--gold)"></i>그로잉(2022-12~2024-07)</span><span><i style="background:var(--lake)"></i>유니온(2024-07~)</span><span>백만원 · 판매 순액</span></div>
+  </div>
+  <h2><span class="dot"></span>회원 수 3정의 (혼용 금지)</h2>
+  <div class="defs">${A.member_defs.map((d,i)=>{const col=['var(--brand)','var(--lake)','var(--gold)'][i];return `<div class="def"><div class="big" style="color:${col}">${fmt(d.n)}</div><div class="who2">${d.who}</div><div class="m2">${d.meta}</div></div>`}).join('')}</div>`;
+}
+</script>
+</body>
+</html>
