@@ -88,6 +88,17 @@
   .defs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}@media(max-width:640px){.defs{grid-template-columns:1fr}}
   .def{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:14px}
   .def .big{font-size:23px;font-weight:800}.def .who2{font-size:12px;font-weight:700;margin:3px 0 5px}.def .m2{font-size:11px;color:var(--ink-3)}
+  .cmpbars{display:flex;gap:3px;align-items:flex-end;height:120px;padding-top:6px;overflow-x:auto}
+  .cmpcol{flex:1;min-width:8px;display:flex;gap:1px;align-items:flex-end;height:100%}
+  .cb{flex:1;border-radius:2px 2px 0 0;min-height:1px}
+  .cb.k{background:var(--brand)}.cb.u{background:var(--lake)}
+  .hbars{display:grid;gap:9px}
+  .hb{display:grid;grid-template-columns:92px 1fr;gap:8px;align-items:center;font-size:11.5px}
+  .hb .hl{color:var(--ink-2);font-weight:600}
+  .hb .ht{background:color-mix(in srgb,var(--ink) 8%,transparent);border-radius:6px;height:20px;overflow:hidden}
+  .hb .hf{height:100%;border-radius:6px;display:flex;align-items:center;padding-left:7px;color:#fff;font-size:10px;font-weight:700;white-space:nowrap}
+  .concl{margin-top:14px;background:var(--brand-soft);border:1px solid color-mix(in srgb,var(--brand) 30%,var(--line));border-radius:12px;padding:14px 16px;font-size:12.5px;color:var(--ink-2);line-height:1.6}
+  .concl b{color:var(--ink)}
   footer{margin-top:42px;padding-top:16px;border-top:1px solid var(--line);font-size:11px;color:var(--ink-3);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
   footer code{font-family:var(--mono)}
   .loading{color:var(--ink-3);font-size:13px;padding:40px 0;text-align:center}
@@ -158,7 +169,7 @@ function freshness(ts){
   $('fresh').innerHTML='<span class="fresh'+(age>86400*3?' stale':'')+'">스냅샷 '+txt+'</span>';
 }
 function render(s,ts){
-  freshness(ts); const L=s.live,A=s.analysis;
+  freshness(ts); const L=s.live,A=s.analysis,C=s.compare;
   const lifeOrder=[['loyal','충성','var(--brand)'],['returning','재방문','var(--lake)'],['new','신규','var(--plum)'],['dormant','휴면','var(--gold)'],['churned','이탈','var(--clay)'],['unknown','미상','var(--ink-3)']];
   const lifeTot=Object.values(L.lifecycle).reduce((a,b)=>a+b,0);
   const mr=L.monthly_revenue,mmax=Math.max(...mr.map(x=>x.rev||0));
@@ -191,7 +202,26 @@ function render(s,ts){
     <div class="legend"><span><i style="background:var(--gold)"></i>그로잉(2022-12~2024-07)</span><span><i style="background:var(--lake)"></i>유니온(2024-07~)</span><span>백만원 · 판매 순액</span></div>
   </div>
   <h2><span class="dot"></span>회원 수 3정의 (혼용 금지)</h2>
-  <div class="defs">${A.member_defs.map((d,i)=>{const col=['var(--brand)','var(--lake)','var(--gold)'][i];return `<div class="def"><div class="big" style="color:${col}">${fmt(d.n)}</div><div class="who2">${d.who}</div><div class="m2">${d.meta}</div></div>`}).join('')}</div>`;
+  <div class="defs">${A.member_defs.map((d,i)=>{const col=['var(--brand)','var(--lake)','var(--gold)'][i];return `<div class="def"><div class="big" style="color:${col}">${fmt(d.n)}</div><div class="who2">${d.who}</div><div class="m2">${d.meta}</div></div>`}).join('')}</div>
+  ${C ? `
+  <h2><span class="dot"></span>3소스 지표 대조 — klon 정본 vs union 재현 (컷오프 ${C.cutoff})</h2>
+  <div class="grid2" style="align-items:start">
+    <div class="card"><h3>경험고객(신규) — 일치 ✅</h3>
+      <p class="cap">월별 klon(정본) vs union 재현 · 오차 <b style="color:var(--brand)">${C.exp_err_pct}%</b> (합 ${fmt(C.exp_klon_sum)} vs ${fmt(C.exp_union_sum)})</p>
+      <div class="cmpbars">${(()=>{const mx=Math.max(...C.monthly.map(x=>Math.max(x.klon_exp||0,x.union_new||0)))||1;return C.monthly.map(m=>`<div class="cmpcol" title="${m.ym} · klon ${m.klon_exp} / union ${m.union_new}"><div class="cb k" style="height:${(m.klon_exp||0)/mx*100}%"></div><div class="cb u" style="height:${(m.union_new||0)/mx*100}%"></div></div>`).join('')})()}</div>
+      <div class="legend"><span><i style="background:var(--brand)"></i>klon</span><span><i style="background:var(--lake)"></i>union 재현</span><span>월별(2024-07~2026-04)</span></div>
+    </div>
+    <div class="card"><h3>단골 — 재현 불가 ⚠</h3>
+      <p class="cap">klon 단골(정본)은 union 방문횟수 어떤 임계값과도 안 맞음</p>
+      <div class="hbars">
+        <div class="hb"><span class="hl">klon 단골 <b>정본</b></span><div class="ht"><div class="hf" style="width:${(C.danggol_klon/Math.max(C.union_v2,C.danggol_klon)*100).toFixed(0)}%;background:var(--brand)">${fmt(C.danggol_klon)}</div></div></div>
+        <div class="hb"><span class="hl">union 방문2+</span><div class="ht"><div class="hf" style="width:100%;background:var(--clay)">${fmt(C.union_v2)} · +92%</div></div></div>
+        <div class="hb"><span class="hl">union 방문3+</span><div class="ht"><div class="hf" style="width:${(C.union_v3/C.union_v2*100).toFixed(0)}%;background:var(--gold)">${fmt(C.union_v3)} · −29%</div></div></div>
+        <div class="hb"><span class="hl">union 방문4+</span><div class="ht"><div class="hf" style="width:${(C.union_v4/C.union_v2*100).toFixed(0)}%;background:var(--ink-3)">${fmt(C.union_v4)}</div></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="concl">✅ <b>결론</b>: 오차는 고객획득(경험 ${C.exp_err_pct}%)이 아니라 <b>단골 분류 공식</b>에서 발생. klon은 작마클 <b>상품단계/패키지 로직</b>으로 단골 판정 → union 방문횟수로 환원 불가. <b>권고 = 하이브리드</b>(신규·경험 = union 재현 / 단골·활성단골 = klon 정본).</div>` : ''}`;
 }
 </script>
 </body>
