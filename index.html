@@ -97,8 +97,13 @@
   .hb .hl{color:var(--ink-2);font-weight:600}
   .hb .ht{background:color-mix(in srgb,var(--ink) 8%,transparent);border-radius:6px;height:20px;overflow:hidden}
   .hb .hf{height:100%;border-radius:6px;display:flex;align-items:center;padding-left:7px;color:#fff;font-size:10px;font-weight:700;white-space:nowrap}
-  .concl{margin-top:14px;background:var(--brand-soft);border:1px solid color-mix(in srgb,var(--brand) 30%,var(--line));border-radius:12px;padding:14px 16px;font-size:12.5px;color:var(--ink-2);line-height:1.6}
+  .concl{margin-top:14px;background:var(--brand-soft);border:1px solid color-mix(in srgb,var(--brand) 30%,var(--line));border-radius:12px;padding:14px 16px;font-size:12.5px;color:var(--ink-2);line-height:1.7}
   .concl b{color:var(--ink)}
+  .fmla{display:grid;gap:6px}
+  .fst{display:grid;grid-template-columns:64px 16px 1fr;gap:8px;align-items:center;font-size:12px}
+  .fst .fx{font-weight:700;color:var(--ink)}.fst .fa{color:var(--ink-3);text-align:center}
+  .fst .fd{background:color-mix(in srgb,var(--ink) 7%,transparent);border-radius:7px;padding:5px 10px;color:var(--ink-2);font-weight:600}
+  .fst .fd.on{background:var(--brand);color:#fff}
   footer{margin-top:42px;padding-top:16px;border-top:1px solid var(--line);font-size:11px;color:var(--ink-3);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
   footer code{font-family:var(--mono)}
   .loading{color:var(--ink-3);font-size:13px;padding:40px 0;text-align:center}
@@ -211,17 +216,17 @@ function render(s,ts){
       <div class="cmpbars">${(()=>{const mx=Math.max(...C.monthly.map(x=>Math.max(x.klon_exp||0,x.union_new||0)))||1;return C.monthly.map(m=>`<div class="cmpcol" title="${m.ym} · klon ${m.klon_exp} / union ${m.union_new}"><div class="cb k" style="height:${(m.klon_exp||0)/mx*100}%"></div><div class="cb u" style="height:${(m.union_new||0)/mx*100}%"></div></div>`).join('')})()}</div>
       <div class="legend"><span><i style="background:var(--brand)"></i>klon</span><span><i style="background:var(--lake)"></i>union 재현</span><span>월별(2024-07~2026-04)</span></div>
     </div>
-    <div class="card"><h3>단골 — 재현 불가 ⚠</h3>
-      <p class="cap">klon 단골(정본)은 union 방문횟수 어떤 임계값과도 안 맞음</p>
-      <div class="hbars">
-        <div class="hb"><span class="hl">klon 단골 <b>정본</b></span><div class="ht"><div class="hf" style="width:${(C.danggol_klon/Math.max(C.union_v2,C.danggol_klon)*100).toFixed(0)}%;background:var(--brand)">${fmt(C.danggol_klon)}</div></div></div>
-        <div class="hb"><span class="hl">union 방문2+</span><div class="ht"><div class="hf" style="width:100%;background:var(--clay)">${fmt(C.union_v2)} · +92%</div></div></div>
-        <div class="hb"><span class="hl">union 방문3+</span><div class="ht"><div class="hf" style="width:${(C.union_v3/C.union_v2*100).toFixed(0)}%;background:var(--gold)">${fmt(C.union_v3)} · −29%</div></div></div>
-        <div class="hb"><span class="hl">union 방문4+</span><div class="ht"><div class="hf" style="width:${(C.union_v4/C.union_v2*100).toFixed(0)}%;background:var(--ink-3)">${fmt(C.union_v4)}</div></div></div>
+    <div class="card"><h3>단골 — 작마클 공식 역산 🔎</h3>
+      <p class="cap">klon_purchase 차수(거래순번)로 단계 결정 — 공식 규명됨</p>
+      <div class="fmla">${(C.formula?C.formula.stages:[]).map(s=>`<div class="fst"><span class="fx">${s[0]}</span><span class="fa">→</span><span class="fd${s[1]==='단골단계'?' on':''}">${s[1]}</span></div>`).join('')}</div>
+      <p class="cap" style="margin-top:12px">→ <b style="color:var(--brand)">${C.formula?C.formula.rule:''}</b></p>
+      <div class="hbars" style="margin-top:8px">
+        <div class="hb"><span class="hl">klon 단골 정본</span><div class="ht"><div class="hf" style="width:100%;background:var(--brand)">${fmt(C.danggol_klon)}</div></div></div>
+        <div class="hb"><span class="hl">union 3차+ 재현</span><div class="ht"><div class="hf" style="width:${(C.union_v3/C.danggol_klon*100).toFixed(0)}%;background:var(--lake)">${fmt(C.union_v3)}</div></div></div>
       </div>
     </div>
   </div>
-  <div class="concl">✅ <b>결론</b>: 오차는 고객획득(경험 ${C.exp_err_pct}%)이 아니라 <b>단골 분류 공식</b>에서 발생. klon은 작마클 <b>상품단계/패키지 로직</b>으로 단골 판정 → union 방문횟수로 환원 불가. <b>권고 = 하이브리드</b>(신규·경험 = union 재현 / 단골·활성단골 = klon 정본).</div>` : ''}`;
+  <div class="concl">🔎 <b>작마클 공식 (역산)</b>: 거래 <b>1차=경험 · 2차=결정 · 3차+=단골</b>. 활성단골 = 단골 중 최근 거래.<br>· 경험(신규): union 재현 = klon, <b>오차 ${C.exp_err_pct}%</b> ✅<br>· 단골: 공식 규명됐으나 union 3차+ ${fmt(C.union_v3)} vs klon ${fmt(C.danggol_klon)} — 잔여차는 <b>"거래 단위" 정의</b>(klon 거래 ${C.formula?fmt(C.formula.klon_거래):'-'} vs union 주문 ${C.formula?fmt(C.formula.union_orders):'-'}, klon이 더 세분)에서 발생.</div>` : ''}`;
 }
 </script>
 </body>
